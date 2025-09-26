@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template
 from flask_login import login_required, current_user
-from models import Student, Staff, Book, BorrowRecord, Fine
+from models import Student, Staff, Book, BorrowRecord, Fine, db
 from sqlalchemy import func
 
 dashboard_bp = Blueprint('dashboard', __name__)
