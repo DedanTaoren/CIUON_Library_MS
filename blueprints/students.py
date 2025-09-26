@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required
 from models import Student, BorrowRecord, Fine, db
 from sqlalchemy import or_
+from utils.audit_logger import log_action
 
 students_bp = Blueprint('students', __name__)
 
@@ -49,6 +50,20 @@ def add_student():
         try:
             db.session.add(student)
             db.session.commit()
+            
+            # Log the action
+            log_action(
+                action='CREATE_STUDENT',
+                entity_type='Student',
+                entity_id=student.id,
+                details={
+                    'name': student.name,
+                    'identifier': student.identifier,
+                    'email': student.email,
+                    'membership_status': student.membership_status
+                }
+            )
+            
             flash(f'Student {student.name} added successfully', 'success')
             return redirect(url_for('students.list_students'))
         except Exception as e:
@@ -93,6 +108,20 @@ def edit_student(student_id):
         
         try:
             db.session.commit()
+            
+            # Log the action
+            log_action(
+                action='UPDATE_STUDENT',
+                entity_type='Student',
+                entity_id=student.id,
+                details={
+                    'name': student.name,
+                    'identifier': student.identifier,
+                    'email': student.email,
+                    'membership_status': student.membership_status
+                }
+            )
+            
             flash(f'Student {student.name} updated successfully', 'success')
             return redirect(url_for('students.view_student', student_id=student.id))
         except Exception as e:

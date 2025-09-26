@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required
 from models import Book, Student, Staff, BorrowRecord, Fine, db
 from datetime import datetime, timedelta
+from utils.audit_logger import log_action
 
 borrowing_bp = Blueprint('borrowing', __name__)
 
@@ -60,6 +61,22 @@ def borrow_book():
             db.session.commit()
             
             borrower_name = student.name if student_id else Staff.query.get(staff_id).name
+            
+            # Log the action
+            log_action(
+                action='BORROW_BOOK',
+                entity_type='BorrowRecord',
+                entity_id=borrow_record.id,
+                details={
+                    'book_id': book_id,
+                    'book_title': book.title,
+                    'borrower_type': 'Student' if student_id else 'Staff',
+                    'borrower_id': student_id or staff_id,
+                    'borrower_name': borrower_name,
+                    'due_date': borrow_record.due_date.isoformat()
+                }
+            )
+            
             flash(f'Book "{book.title}" successfully borrowed by {borrower_name}', 'success')
             return redirect(url_for('borrowing.list_borrows'))
         except Exception as e:
@@ -90,6 +107,7 @@ def return_book(borrow_id):
                 student_id=borrow_record.student_id,
                 borrow_record_id=borrow_record.id,
                 amount=fine_amount,
+                original_amount=fine_amount,
                 reason=f'Late return - {days_overdue} days overdue'
             )
             db.session.add(fine)

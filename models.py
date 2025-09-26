@@ -145,10 +145,76 @@ class Fine(db.Model):
     student_id = db.Column(db.Integer, db.ForeignKey('student.id'), nullable=False)
     borrow_record_id = db.Column(db.Integer, db.ForeignKey('borrow_record.id'), nullable=False)
     amount = db.Column(db.Float, nullable=False)  # Amount in KES
+    original_amount = db.Column(db.Float, nullable=True)  # Original fine amount before adjustments
     reason = db.Column(db.String(200), default='Late return')
     paid = db.Column(db.Boolean, default=False)
     paid_at = db.Column(db.DateTime, nullable=True)
+    waived = db.Column(db.Boolean, default=False)
+    waived_at = db.Column(db.DateTime, nullable=True)
+    waived_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    waiver_reason = db.Column(db.Text, nullable=True)
+    adjustment_amount = db.Column(db.Float, default=0.0)  # Amount adjusted (positive or negative)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def __init__(self, **kwargs):
+        super(Fine, self).__init__(**kwargs)
+        # Set original_amount to amount if not specified
+        if self.original_amount is None and self.amount is not None:
+            self.original_amount = self.amount
     
     # Relationships
     borrow_record = db.relationship('BorrowRecord', backref='fine_ref', lazy=True)
+    waived_by_user = db.relationship('User', backref='waived_fines', lazy=True)
+
+class AuditLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    action = db.Column(db.String(100), nullable=False)  # e.g., 'CREATE_STUDENT', 'BORROW_BOOK', 'WAIVE_FINE'
+    entity_type = db.Column(db.String(50), nullable=False)  # e.g., 'Student', 'Book', 'BorrowRecord'
+    entity_id = db.Column(db.Integer, nullable=True)  # ID of the affected entity
+    details = db.Column(db.Text, nullable=True)  # JSON string with action details
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    ip_address = db.Column(db.String(45), nullable=True)  # User's IP address
+    
+    # Relationships
+    user = db.relationship('User', backref='audit_logs', lazy=True)
+
+class BackupLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    filename = db.Column(db.String(200), nullable=False)
+    created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    file_size = db.Column(db.Integer, nullable=True)  # Size in bytes
+    status = db.Column(db.String(20), default='completed')  # completed, failed, in_progress
+    description = db.Column(db.Text, nullable=True)
+    
+    # Relationships
+    created_by_user = db.relationship('User', backref='backups_created', lazy=True)
+
+class NotificationPreference(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('student.id'), nullable=False)
+    email_due_reminder = db.Column(db.Boolean, default=True)  # Email reminder before due date
+    email_overdue_notice = db.Column(db.Boolean, default=True)  # Email when overdue
+    days_before_due = db.Column(db.Integer, default=1)  # Days before due date to send reminder
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationships
+    student = db.relationship('Student', backref='notification_preferences', lazy=True)
+
+class EmailLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    recipient_email = db.Column(db.String(120), nullable=False)
+    subject = db.Column(db.String(200), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    email_type = db.Column(db.String(50), nullable=False)  # 'due_reminder', 'overdue_notice'
+    student_id = db.Column(db.Integer, db.ForeignKey('student.id'), nullable=True)
+    borrow_record_id = db.Column(db.Integer, db.ForeignKey('borrow_record.id'), nullable=True)
+    sent_at = db.Column(db.DateTime, default=datetime.utcnow)
+    status = db.Column(db.String(20), default='sent')  # sent, failed, pending
+    error_message = db.Column(db.Text, nullable=True)
+    
+    # Relationships
+    student = db.relationship('Student', backref='emails_received', lazy=True)
+    borrow_record = db.relationship('BorrowRecord', backref='emails_sent', lazy=True)

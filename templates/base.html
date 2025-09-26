@@ -32,6 +32,14 @@
             background-color: #b71c1c;
             border-color: #b71c1c;
         }
+        .dashboard-background {
+            background: linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)), 
+                        url('/static/images/background.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
     </style>
 </head>
 <body>
@@ -71,11 +79,30 @@
                             <i class="bi bi-arrow-left-right"></i> Borrowing
                         </a>
                     </li>
-                    {% if current_user.role == 'admin' %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('reports.index') }}">
-                            <i class="bi bi-graph-up"></i> Reports
+                        <a class="nav-link" href="{{ url_for('fines.list_fines') }}">
+                            <i class="bi bi-cash"></i> Fines
                         </a>
+                    </li>
+                    {% if current_user.role == 'admin' %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-gear"></i> Admin
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('reports.index') }}">
+                                <i class="bi bi-graph-up"></i> Reports
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('audit.list_audit_logs') }}">
+                                <i class="bi bi-list-check"></i> Audit Logs
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('backup.list_backups') }}">
+                                <i class="bi bi-archive"></i> Backups
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('fines.fine_statistics') }}">
+                                <i class="bi bi-bar-chart"></i> Fine Statistics
+                            </a></li>
+                        </ul>
                     </li>
                     {% endif %}
                 </ul>

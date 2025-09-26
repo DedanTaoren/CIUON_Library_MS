@@ -26,7 +26,7 @@ def create_app():
     login_manager.login_message = 'Please log in to access this page.'
     
     # Import models (must be after db initialization)
-    from models import User, Student, Staff, Book, Category, BorrowRecord, Fine
+    from models import User, Student, Staff, Book, Category, BorrowRecord, Fine, AuditLog, BackupLog, NotificationPreference, EmailLog
     
     # Register blueprints
     from blueprints.auth import auth_bp
@@ -36,6 +36,9 @@ def create_app():
     from blueprints.borrowing import borrowing_bp
     from blueprints.reports import reports_bp
     from blueprints.dashboard import dashboard_bp
+    from blueprints.fines import fines_bp
+    from blueprints.audit import audit_bp
+    from blueprints.backup import backup_bp
     
     app.register_blueprint(auth_bp, url_prefix='/auth')
     app.register_blueprint(students_bp, url_prefix='/students')
@@ -44,6 +47,9 @@ def create_app():
     app.register_blueprint(borrowing_bp, url_prefix='/borrowing')
     app.register_blueprint(reports_bp, url_prefix='/reports')
     app.register_blueprint(dashboard_bp, url_prefix='/dashboard')
+    app.register_blueprint(fines_bp, url_prefix='/fines')
+    app.register_blueprint(audit_bp, url_prefix='/audit')
+    app.register_blueprint(backup_bp, url_prefix='/backup')
     
     # User loader for Flask-Login
     @login_manager.user_loader
