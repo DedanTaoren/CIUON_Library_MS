@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required
 from models import Staff, BorrowRecord, db
 from sqlalchemy import or_
+from utils.audit_logger import log_action
 
 staff_bp = Blueprint('staff', __name__)
 
@@ -30,6 +31,19 @@ def add_staff():
         try:
             db.session.add(staff)
             db.session.commit()
+            
+            # Log the action
+            log_action(
+                action='CREATE_STAFF',
+                entity_type='Staff',
+                entity_id=staff.id,
+                details={
+                    'name': staff.name,
+                    'staff_type': staff.staff_type,
+                    'email': staff.email
+                }
+            )
+            
             flash(f'Staff member {staff.name} added successfully', 'success')
             return redirect(url_for('staff.list_staff'))
         except Exception as e:
@@ -61,6 +75,19 @@ def edit_staff(staff_id):
         
         try:
             db.session.commit()
+            
+            # Log the action
+            log_action(
+                action='UPDATE_STAFF',
+                entity_type='Staff',
+                entity_id=staff_member.id,
+                details={
+                    'name': staff_member.name,
+                    'staff_type': staff_member.staff_type,
+                    'email': staff_member.email
+                }
+            )
+            
             flash(f'Staff member {staff_member.name} updated successfully', 'success')
             return redirect(url_for('staff.view_staff', staff_id=staff_member.id))
         except Exception as e:

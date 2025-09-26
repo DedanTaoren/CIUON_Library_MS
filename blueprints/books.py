@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required
 from models import Book, Category, BorrowRecord, db
 from sqlalchemy import or_
+from utils.audit_logger import log_action
 
 books_bp = Blueprint('books', __name__)
 
@@ -57,6 +58,21 @@ def add_book():
         try:
             db.session.add(book)
             db.session.commit()
+            
+            # Log the action
+            log_action(
+                action='CREATE_BOOK',
+                entity_type='Book',
+                entity_id=book.id,
+                details={
+                    'title': book.title,
+                    'author': book.author,
+                    'unique_id': book.unique_id,
+                    'isbn': book.isbn,
+                    'total_copies': book.total_copies
+                }
+            )
+            
             flash(f'Book "{book.title}" added successfully', 'success')
             return redirect(url_for('books.list_books'))
         except Exception as e:
@@ -99,6 +115,21 @@ def edit_book(book_id):
         
         try:
             db.session.commit()
+            
+            # Log the action
+            log_action(
+                action='UPDATE_BOOK',
+                entity_type='Book',
+                entity_id=book.id,
+                details={
+                    'title': book.title,
+                    'author': book.author,
+                    'unique_id': book.unique_id,
+                    'isbn': book.isbn,
+                    'total_copies': book.total_copies
+                }
+            )
+            
             flash(f'Book "{book.title}" updated successfully', 'success')
             return redirect(url_for('books.view_book', book_id=book.id))
         except Exception as e:
@@ -126,6 +157,18 @@ def add_category():
         try:
             db.session.add(category)
             db.session.commit()
+            
+            # Log the action
+            log_action(
+                action='CREATE_CATEGORY',
+                entity_type='Category',
+                entity_id=category.id,
+                details={
+                    'name': category.name,
+                    'description': category.description
+                }
+            )
+            
             flash(f'Category "{category.name}" added successfully', 'success')
             return redirect(url_for('books.list_categories'))
         except Exception as e:

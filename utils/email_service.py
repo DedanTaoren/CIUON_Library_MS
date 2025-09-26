@@ -10,7 +10,7 @@ FROM_EMAIL = os.environ.get('FROM_EMAIL', 'library@confucius.uonbi.ac.ke')
 
 def send_email(to_email, subject, body, email_type, student_id=None, borrow_record_id=None):
     """
-    Send an email and log it
+    Send an email using SendGrid and log it
     
     Args:
         to_email (str): Recipient email address
@@ -24,8 +24,34 @@ def send_email(to_email, subject, body, email_type, student_id=None, borrow_reco
         bool: True if sent successfully, False otherwise
     """
     try:
-        # For now, we'll simulate email sending
-        # In production, you would integrate with SendGrid here
+        # Try to send real email if SendGrid API key is available
+        if SENDGRID_API_KEY:
+            from sendgrid import SendGridAPIClient
+            from sendgrid.helpers.mail import Mail
+            
+            sg = SendGridAPIClient(api_key=SENDGRID_API_KEY)
+            
+            message = Mail(
+                from_email=FROM_EMAIL,
+                to_emails=to_email,
+                subject=subject,
+                plain_text_content=body
+            )
+            
+            response = sg.send(message)
+            
+            # Check if send was successful
+            if response.status_code >= 200 and response.status_code < 300:
+                status = 'sent'
+                error_message = None
+            else:
+                status = 'failed'
+                error_message = f'SendGrid error: {response.status_code}'
+        else:
+            # Simulate email sending if no API key (development mode)
+            current_app.logger.info(f"Email simulation - To: {to_email}, Subject: {subject}")
+            status = 'sent'
+            error_message = None
         
         # Log the email
         email_log = EmailLog(
@@ -35,7 +61,8 @@ def send_email(to_email, subject, body, email_type, student_id=None, borrow_reco
             email_type=email_type,
             student_id=student_id,
             borrow_record_id=borrow_record_id,
-            status='sent'
+            status=status,
+            error_message=error_message
         )
         
         db.session.add(email_log)
@@ -51,11 +78,12 @@ def send_email(to_email, subject, body, email_type, student_id=None, borrow_reco
                 'subject': subject,
                 'email_type': email_type,
                 'student_id': student_id,
-                'borrow_record_id': borrow_record_id
+                'borrow_record_id': borrow_record_id,
+                'status': status
             }
         )
         
-        return True
+        return status == 'sent'
         
     except Exception as e:
         # Log failed email
